@@ -1,0 +1,244 @@
+-- Criação da Interface (GUI)
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CoquetteHubGui"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 260, 0, 380)
+MainFrame.Position = UDim2.new(0.5, -130, 0.5, -190)
+MainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 6)
+
+-- Barra de Título
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 30)
+TitleBar.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 6)
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(1, -10, 1, 0)
+TitleText.Position = UDim2.new(0, 10, 0, 0)
+TitleText.Text = "Coquette Hub"
+TitleText.TextColor3 = Color3.new(1, 1, 1)
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.Font = Enum.Font.SourceSansBold
+TitleText.TextSize = 16
+TitleText.BackgroundTransparency = 1
+TitleText.Parent = TitleBar
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Size = UDim2.new(0, 25, 0, 25)
+CloseButton.Position = UDim2.new(1, -30, 0, 2)
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.new(1, 1, 1)
+CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseButton.Parent = TitleBar
+Instance.new("UICorner", CloseButton).CornerRadius = UDim.new(0, 4)
+
+CloseButton.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+
+-- Container com Rolagem
+local Container = Instance.new("ScrollingFrame")
+Container.Size = UDim2.new(1, -10, 1, -40)
+Container.Position = UDim2.new(0, 5, 0, 35)
+Container.BackgroundTransparency = 1
+Container.ScrollBarThickness = 6
+Container.Parent = MainFrame
+
+local UILayout = Instance.new("UIListLayout")
+UILayout.Parent = Container
+UILayout.Padding = UDim.new(0, 4)
+UILayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    Container.CanvasSize = UDim2.new(0, 0, 0, UILayout.AbsoluteContentSize.Y + 10)
+end)
+
+-- TextBox de Seleção de Jogador
+local PlayerInput = Instance.new("TextBox")
+PlayerInput.Size = UDim2.new(1, -10, 0, 32)
+PlayerInput.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+PlayerInput.PlaceholderText = "Nome do jogador (TextBox)"
+PlayerInput.Text = ""
+PlayerInput.TextColor3 = Color3.new(1, 1, 1)
+PlayerInput.Parent = Container
+Instance.new("UICorner", PlayerInput).CornerRadius = UDim.new(0, 4)
+
+-- === FUNÇÃO PARA ACHAR O JOGADOR ===
+local function GetTarget()
+    local txt = string.lower(PlayerInput.Text)
+    if txt == "" then return nil end
+    for _, p in pairs(Players:GetPlayers()) do
+        if string.lower(string.sub(p.Name, 1, #txt)) == txt or string.lower(string.sub(p.DisplayName, 1, #txt)) == txt then
+            return p
+        end
+    end
+    return nil
+end
+
+-- === LÓGICA DOS COMANDOS ===
+
+local function CriarBotao(nome, acao)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 32)
+    btn.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+    btn.Text = " " .. nome
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.Parent = Container
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+    btn.MouseButton1Click:Connect(acao)
+end
+
+-- 1. ;verifique
+CriarBotao(";verifique", function()
+    -- Em um script local, usamos o sistema de chat legado ou TextChatService
+    local textChatService = game:GetService("TextChatService")
+    if textChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+        textChatService.TextChannels.RBXGeneral:SendAsync("Coquette_Hub##")
+    else
+        game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer("Coquette_Hub##", "All")
+    end
+end)
+
+-- 2. ;kick
+CriarBotao(";kick", function()
+    local target = GetTarget()
+    if target then
+        target:Kick("Você foi banido pelo Coquette Hub.")
+    end
+end)
+
+-- 3. ;crash (Trava o jogador - NOTA: Difícil de fazer Client-Side)
+CriarBotao(";crash", function()
+    local target = GetTarget()
+    -- Simulação: isso só funciona se você for o servidor, enviando um loop infinito pro cliente
+    print("Tentando crashar: " .. (target and target.Name or "Ninguém"))
+end)
+
+-- 4. ;kill
+CriarBotao(";kill", function()
+    local target = GetTarget()
+    if target and target.Character and target.Character:FindFirstChild("Humanoid") then
+        target.Character.Humanoid.Health = 0
+    end
+end)
+
+-- 5. ;bring (Lança pro céu e cai)
+CriarBotao(";bring", function()
+    local target = GetTarget()
+    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        target.Character.HumanoidRootPart.Velocity = Vector3.new(0, 1500, 0) -- Joga pro alto
+    end
+end)
+
+-- 6. ;jail (Cria uma prisão)
+local Jails = {}
+CriarBotao(";jail", function()
+    local target = GetTarget()
+    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        local pos = target.Character.HumanoidRootPart.Position
+        
+        local jailModel = Instance.new("Model", workspace)
+        jailModel.Name = target.Name .. "_Jail"
+        Jails[target.Name] = jailModel
+        
+        -- Criando as paredes de vidro transparente
+        local offsets = {Vector3.new(3,0,0), Vector3.new(-3,0,0), Vector3.new(0,0,3), Vector3.new(0,0,-3), Vector3.new(0,4,0), Vector3.new(0,-4,0)}
+        for _, offset in pairs(offsets) do
+            local part = Instance.new("Part")
+            part.Size = Vector3.new(6, 8, 6)
+            if offset.Y ~= 0 then part.Size = Vector3.new(6, 1, 6) end
+            part.Position = pos + offset
+            part.Anchored = true
+            part.Transparency = 0.5
+            part.BrickColor = BrickColor.new("Really black")
+            part.Parent = jailModel
+        end
+    end
+end)
+
+-- 7. ;unjail
+CriarBotao(";unjail", function()
+    local target = GetTarget()
+    if target and Jails[target.Name] then
+        Jails[target.Name]:Destroy()
+        Jails[target.Name] = nil
+    end
+end)
+
+-- 8. ;freeze
+CriarBotao(";freeze", function()
+    local target = GetTarget()
+    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        target.Character.HumanoidRootPart.Anchored = true
+    end
+end)
+
+-- 9. ;unfreeze
+CriarBotao(";unfreeze", function()
+    local target = GetTarget()
+    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        target.Character.HumanoidRootPart.Anchored = false
+    end
+end)
+
+-- 10. ;adm
+CriarBotao(";adm", function()
+    local target = GetTarget()
+    if target and target.Character and target.Character:FindFirstChild("Head") then
+        if not target.Character.Head:FindFirstChild("AdmTag") then
+            local bill = Instance.new("BillboardGui", target.Character.Head)
+            bill.Name = "AdmTag"
+            bill.Size = UDim2.new(0, 100, 0, 50)
+            bill.StudsOffset = Vector3.new(0, 2, 0)
+            
+            local txt = Instance.new("TextLabel", bill)
+            txt.Size = UDim2.new(1, 0, 1, 0)
+            txt.BackgroundTransparency = 1
+            txt.Text = "Administrador"
+            txt.TextColor3 = Color3.new(1, 0, 0) -- Vermelho
+            txt.TextScaled = true
+            txt.Font = Enum.Font.SourceSansBold
+        end
+    end
+end)
+
+-- 11. ;unadm
+CriarBotao(";unadm", function()
+    local target = GetTarget()
+    if target and target.Character and target.Character:FindFirstChild("Head") then
+        local tag = target.Character.Head:FindFirstChild("AdmTag")
+        if tag then tag:Destroy() end
+    end
+end)
+
+-- 12. ;tag (Desconecta o jogador imitando queda de net)
+CriarBotao(";tag", function()
+    local target = GetTarget()
+    if target then
+        target:Kick("Sair\n\nErro de Conexão. Por favor verifique sua internet e tente novamente. (Código de Erro: 277)")
+    end
+end)
+
+-- 13. ;untag
+CriarBotao(";untag", function()
+    print("untag não faz nada")
+end)
+
+-- 14. ;tag all (Desconecta todos menos você)
+CriarBotao(";tag all", function()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            player:Kick("Sair\n\nErro de Conexão. Por favor verifique sua internet e tente novamente. (Código de Erro: 277)")
+        end
+    end
+end)
